@@ -1,0 +1,149 @@
+1)
+
+
+@startuml
+class ControleurDAcces {
+  - codeSaisi : String
+  + recevoirChiffre(chiffre : int) : void
+  + verifierCode() : boolean
+  + declencherAlarme() : void
+  + arreter() : void
+  + redemarrer() : void
+}
+
+class Voyant {
+  - couleur : String
+  - allume : boolean
+  + allumer() : void
+  + eteindre() : void
+}
+
+class BaseDeDonnees {
+  + codeExiste(code : String) : boolean
+}
+
+class Minuterie {
+  + demarrer(duree : int) : void
+  + arreter() : void
+}
+
+class Clavier {
+  + saisirChiffre(chiffre : int) : void
+}
+
+class Alarme {
+  + activer() : void
+}
+
+class Porte {
+  + ouvrir() : void
+  + fermer() : void
+}
+
+class Archive {
+  + archiver(code : String, jour : String, heure : String) : void
+}
+
+class Tentative {
+  - code : String
+  - jour : String
+  - heure : String
+}
+
+ControleurDAcces *-- Alarme
+ControleurDAcces *-- Porte
+ControleurDAcces *-- Archive
+ControleurDAcces *-- BaseDeDonnees
+ControleurDAcces *-- Voyant
+ControleurDAcces *-- Minuterie
+ControleurDAcces *-- Clavier
+Archive *-- Tentative
+@enduml
+
+
+
+2)
+
+
+@startuml
+actor Utilisateur
+participant "clavier : Clavier" as Clavier
+participant "controleur : ControleurDAcces" as Controleur
+participant "voyR : Voyant" as voyR
+participant "voyV : Voyant" as voyV
+participant "minuterie : Minuterie" as Minuterie
+participant "bd : BaseDeDonnees" as BD
+participant "porte : Porte" as Porte
+participant "archive : Archive" as Archive
+
+Utilisateur -> Clavier : saisirChiffre(chiffre1)
+Clavier -> Controleur : recevoirChiffre(chiffre1)
+Controleur -> voyV : allumer()
+Controleur -> Minuterie : demarrer(5)
+
+Utilisateur -> Clavier : saisirChiffre(chiffre2)
+Clavier -> Controleur : recevoirChiffre(chiffre2)
+Utilisateur -> Clavier : saisirChiffre(chiffre3)
+Clavier -> Controleur : recevoirChiffre(chiffre3)
+Utilisateur -> Clavier : saisirChiffre(chiffre4)
+Clavier -> Controleur : recevoirChiffre(chiffre4)
+
+Controleur -> Minuterie : arreter()
+Controleur -> voyR : eteindre()
+
+Controleur -> BD : codeExiste(codeSaisi)
+BD --> Controleur : vrai
+
+Controleur -> Porte : ouvrir()
+Controleur -> Minuterie : demarrer(20)
+Utilisateur -> Porte : entrer()
+Utilisateur -> Porte : fermer()
+Controleur -> Minuterie : arreter()
+
+Controleur -> voyV : eteindre()
+Controleur -> voyR : allumer()
+Controleur -> Archive : archiver(codeSaisi, jour, heure)
+@enduml
+
+
+
+3)
+
+
+
+@startuml
+actor Utilisateur
+participant "controleur : ControleurDAcces" as Controleur
+participant "voyR : Voyant" as voyR
+participant "voyV : Voyant" as voyV
+participant "minuterie : Minuterie" as Minuterie
+participant "bd : BaseDeDonnees" as BD
+participant "alarme : Alarme" as Alarme
+participant "archive : Archive" as Archive
+
+alt Saisie > 5s
+  Minuterie --> Controleur : fin
+  Controleur -> voyV : eteindre()
+  Controleur -> Archive : archiver(codeSaisi, jour, heure)
+else Code incorrect
+  Controleur -> BD : codeExiste(codeSaisi)
+  BD --> Controleur : faux
+  Controleur -> voyV : eteindre()
+  Controleur -> voyR : allumer()
+  Controleur -> Archive : archiver(codeSaisi, jour, heure)
+else Entree > 20s (porte non ouverte)
+  Minuterie --> Controleur : fin
+  Controleur -> voyV : eteindre()
+  Controleur -> voyR : allumer()
+  Controleur -> Archive : archiver(codeSaisi, jour, heure)
+else Entree > 20s (porte non refermee)
+  Minuterie --> Controleur : fin
+  Controleur -> Alarme : activer()
+  Controleur -> Controleur : declencherAlarme()
+  Controleur -> Controleur : arreter()
+  Controleur -> Controleur : redemarrer()
+  Controleur -> Archive : archiver(codeSaisi, jour, heure)
+end
+@enduml
+
+
